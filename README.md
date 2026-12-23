@@ -2,6 +2,10 @@
 
 **Portfolio Risk Engine & Sharpness-Aware Allocator** (v0.1)
 
+> **En español.** Motor de riesgo de cartera: estima la volatilidad con GARCH, mide cuánto se puede perder (VaR y
+> Expected Shortfall) y comprueba si esas medidas aciertan. También prueba SAM para construir carteras, con resultado
+> negativo. El resto del documento está en inglés.
+
 A risk engine (GARCH / filtered historical simulation, VaR and Expected Shortfall with
 regulatory-style backtesting) and a differentiable portfolio allocator trained with
 Sharpness-Aware Minimization (SAM), benchmarked against Adam and convex baselines.
