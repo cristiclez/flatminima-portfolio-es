@@ -9,6 +9,17 @@ Sharpness-Aware Minimization (SAM), benchmarked against Adam and convex baseline
 > **Status: v0.1.** Only the items marked "done" below exist; the SAM result is negative (see Week 5). Nothing here
 > claims regulatory (FRTB) compliance; "FRTB-style" means ES at 97.5% with backtesting.
 
+## At a glance
+
+| Question | Answer from this repository |
+|---|---|
+| How often is the 99% VaR exceeded? | SPY, FHS-GJR, 1,000-day window: 45 of 4,477 out-of-sample days (1.01%, nominal 1%) |
+| Does filtering volatility matter? | Unfiltered historical simulation gets a similar count but fails Christoffersen: its exceptions cluster |
+| Where does the model fail? | With a 500-day window, which puts 2008 out of sample, 4 of 14 FHS-GJR tests reject |
+| Does SAM beat Adam? | No benefit found: four Sharpe differences of -0.02, all intervals include zero |
+
+**Contents:** [Status](#status) · [Quick start](#quick-start) · [Data](#data) · [Limitations](#known-limitations) · [Risk engine](#risk-engine-week-2) · [Backtesting](#backtesting-week-3) · [Portfolios](#portfolio-baselines-week-4) · [Adam vs SAM](#week-5-differentiable-allocator-adam-vs-sam-hessian-analysis) · [Risk lab](#risk-lab)
+
 ## Status
 
 | Component | Status |
@@ -144,4 +155,15 @@ bootstrap under autocorrelation, and coverage was 92.5% for a nominal 95% on i.i
 ![Hessian largest eigenvalue](docs/figures/fig4_curvature_specB.png)
 
 Reproduce: `make data`, `make riskfree`, `make experiments` (about 25 minutes), `make figures`. Every number that may be quoted on a CV is recomputed from the database, with its command, limits and git commit, in `docs/CV_EVIDENCE.md` (`make evidence`).
-analysis (week 5). No claim about them is made here.
+
+## Risk lab
+
+`python -m flatminima.report.lab --out lab.json` runs the same rolling engine on 120 **simulated** markets (three volatility persistences, 40 seeds each, 400 evaluated days). Parameters are re-estimated, never given. Markets in which Christoffersen conditional coverage rejects the 99% VaR at 5%, out of 40:
+
+| Persistence | FHS-GJR | Unfiltered historical |
+|---|---|---|
+| 0.90 | 3 | 5 |
+| 0.95 | 0 | 9 |
+| 0.98 | 2 | 17 |
+
+The simulated data come from the same model family the engine fits, which favours the filtered method. With about four expected exceptions per market, p-values are approximate. The lab was developed with AI assistance.
