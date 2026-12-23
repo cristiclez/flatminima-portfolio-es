@@ -96,7 +96,9 @@ def build(n_seeds: int, n_shown: int, workers: int) -> dict:
                 ),
                 **{
                     m: {
-                        "exceptions_mean": round(float(np.mean([r[m]["exceptions"] for r in g])), 2),
+                        "exceptions_mean": round(
+                            float(np.mean([r[m]["exceptions"] for r in g])), 2
+                        ),
                         "worst_100_mean": round(float(np.mean([r[m]["worst_100"] for r in g])), 2),
                         "cc_rejections": sum(r[m]["cc_rejects"] for r in g),
                     }
@@ -104,7 +106,13 @@ def build(n_seeds: int, n_shown: int, workers: int) -> dict:
                 },
             }
         )
-    return {"synthetic": True, "window": WINDOW, "days": DAYS, "summary": summary, "scenarios": shown}
+    return {
+        "synthetic": True,
+        "window": WINDOW,
+        "days": DAYS,
+        "summary": summary,
+        "scenarios": shown,
+    }
 
 
 def main() -> None:
