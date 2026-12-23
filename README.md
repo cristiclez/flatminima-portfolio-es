@@ -2,6 +2,8 @@
 
 **Portfolio Risk Engine & Sharpness-Aware Allocator** (v0.1)
 
+![45 days out of 4,477 in which the SPY loss exceeded the 99% VaR, one dot per day, grouped](docs/figures/cover.png)
+
 > **En español.** Motor de riesgo de cartera: estima la volatilidad con GARCH, mide cuánto se puede perder (VaR y
 > Expected Shortfall) y comprueba si esas medidas aciertan. También prueba SAM para construir carteras, con resultado
 > negativo. El resto del documento está en inglés.
