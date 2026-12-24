@@ -53,8 +53,9 @@ On Windows (PowerShell): `.venv\Scripts\activate`, and run the `python -m ...` c
 ## Data
 
 - **Real:** daily adjusted closes of 28 liquid US-listed ETFs from 2005 via Yahoo Finance
-  (`yfinance`). Data is for personal/research use under Yahoo's terms and is **never
-  committed**; `make data` rebuilds it.
+  (`yfinance`), and the 3-month T-bill rate from FRED. The data are **never committed**; `make data` and
+  `make riskfree` rebuild them. Read the current terms of [Yahoo](https://legal.yahoo.com/ie/en/yahoo/terms/otos/index.html)
+  and [FRED](https://fred.stlouisfed.org/legal/) first: they restrict automated collection and storage.
 - **Synthetic:** GARCH(1,1)-t simulations with known parameters, used to validate
   estimators and tests and to run the pipeline offline. Any result computed on synthetic
   data is labelled as such.
