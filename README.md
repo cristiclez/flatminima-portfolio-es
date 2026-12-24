@@ -1,6 +1,6 @@
 # flatminima-portfolio-es
 
-**Portfolio Risk Engine & Sharpness-Aware Allocator** (v0.1)
+**Portfolio Risk Engine & Sharpness-Aware Allocator** (v1.0)
 
 ![45 days out of 4,477 in which the SPY loss exceeded the 99% VaR, one dot per day, grouped](docs/figures/cover.png)
 
@@ -12,7 +12,8 @@ A risk engine (GARCH / filtered historical simulation, VaR and Expected Shortfal
 regulatory-style backtesting) and a differentiable portfolio allocator trained with
 Sharpness-Aware Minimization (SAM), benchmarked against Adam and convex baselines.
 
-> **Status: v0.1.** Only the items marked "done" below exist; the SAM result is negative (see Week 5). Nothing here
+> **Status: v1.0, closed.** No new features are planned here; the next project builds on its risk engine (see
+> [Using the engine](#using-the-engine-in-another-project)). The SAM result is negative (see Adam vs SAM). Nothing here
 > claims regulatory (FRTB) compliance; "FRTB-style" means ES at 97.5% with backtesting.
 
 ## At a glance
@@ -24,7 +25,9 @@ Sharpness-Aware Minimization (SAM), benchmarked against Adam and convex baseline
 | Where does the model fail? | With a 500-day window, which puts 2008 out of sample, 4 of 14 FHS-GJR tests reject |
 | Does SAM beat Adam? | No benefit found: four Sharpe differences of -0.02, all intervals include zero |
 
-**Contents:** [Status](#status) · [Quick start](#quick-start) · [Data](#data) · [Limitations](#known-limitations) · [Risk engine](#risk-engine-week-2) · [Backtesting](#backtesting-week-3) · [Portfolios](#portfolio-baselines-week-4) · [Adam vs SAM](#week-5-differentiable-allocator-adam-vs-sam-hessian-analysis) · [Risk lab](#risk-lab)
+**Contents:** [Status](#status) · [Quick start](#quick-start) · [Data](#data) · [Limitations](#known-limitations) · [Using the engine](#using-the-engine-in-another-project) · [Risk engine](#risk-engine) · [Backtesting](#backtesting) · [Portfolios](#portfolio-baselines) · [Adam vs SAM](#adam-vs-sam) · [Risk lab](#risk-lab)
+
+**One page to start with:** [validation summary](docs/VALIDATION.md) · **What changed:** [CHANGELOG](CHANGELOG.md)
 
 ## Status
 
@@ -77,7 +80,29 @@ On Windows (PowerShell): `.venv\Scripts\activate`, and run the `python -m ...` c
 - One extreme observation is flagged and deliberately retained: EWZ, 2020-03-16
   (log return approx. -0.26), consistent with same-day falls in SPY and EEM (COVID-19 crash).
 
-## Risk engine (week 2)
+## Using the engine in another project
+
+The risk engine and the backtests only need numpy, pandas, scipy and duckdb. The stable interface is
+`flatminima.risk` and `flatminima.backtest`:
+
+```python
+from flatminima.backtest import christoffersen_cc, kupiec_pof
+from flatminima.risk import historical_var_es, iter_scenarios
+
+for day in iter_scenarios(log_returns, window=1000):   # nothing from that day or later is used
+    pnl = my_position(day.simple_returns)              # revalue in every scenario
+    var, es = historical_var_es(pnl, 0.99)             # losses are positive numbers
+```
+
+[`examples/nonlinear_position.py`](examples/nonlinear_position.py) does this for a short straddle on
+**synthetic** data and backtests it. Two warnings:
+
+- The scenarios are real-world ones, for measuring risk. They are not risk-neutral, so do not price with them.
+- If the value of a position always rises with the market, its VaR exceptions fall on (almost) the same days as
+  those of the underlying, and the backtest says little about the position. It needs a second risk factor, such
+  as volatility.
+
+## Risk engine
 
 **Model.** GARCH(1,1) and GJR-GARCH(1,1) with unit-variance Student-t innovations, exact
 maximum likelihood (SLSQP, covariance-stationarity constraint), standard errors from the
@@ -99,7 +124,7 @@ log returns as the P&L proxy. Unfiltered historical simulation is kept as a base
 - Properties (Hypothesis): ES >= VaR at the same level, VaR increasing in confidence,
   scale equivariance, vectorised variance filter equals the textbook loop.
 
-## Backtesting (week 3)
+## Backtesting
 
 **Tests.** Kupiec proportion-of-failures (Kupiec, 1995), Christoffersen independence and
 conditional coverage (Christoffersen, 1998), Basel traffic light over rolling 250-day windows,
@@ -125,7 +150,7 @@ the model correct, and no multiple-testing correction is applied.
 2009, so the 2008 peak lies inside the estimation window; `make robustness` repeats the exercise
 with a 500-day window so that 2008 is evaluated out of sample (at the cost of noisier estimates).
 
-## Portfolio baselines (week 4)
+## Portfolio baselines
 
 **Estimators.** Sample covariance, Ledoit-Wolf (2004) shrinkage (matches `scikit-learn` to
 machine precision) and Random-Matrix-Theory cleaning (eigenvalues inside the Marchenko-Pastur
@@ -145,7 +170,7 @@ makes no claim that they improve the portfolios; the real-data comparison is rep
 measured. The Moving Block Bootstrap behaves as expected: its interval is wider than an i.i.d.
 bootstrap under autocorrelation, and coverage was 92.5% for a nominal 95% on i.i.d. data.
 
-## Week 5: differentiable allocator, Adam vs SAM, Hessian analysis
+## Adam vs SAM
 
 **What exists.** A PyTorch allocator that minimises in-sample CVaR at 97.5% (Rockafellar-Uryasev form, checked against the cvxpy optimum), in two versions: free logits per asset ("direct") and a small network shared across assets that maps past features (21/63-day volatility, 21/126-day return, cross-sectionally standardised) to weights ("policy"). Weights come from a softmax with a per-asset cap. Both are trained with Adam and with SAM (Foret et al., 2021), with the same number of gradient evaluations. Curvature at the trained point is measured with Hessian-vector products (double backprop): Lanczos for the top eigenvalues, Hutchinson for the trace, and a one-step sharpness.
 
@@ -172,4 +197,16 @@ Reproduce: `make data`, `make riskfree`, `make experiments` (about 25 minutes), 
 | 0.95 | 0 | 9 |
 | 0.98 | 2 | 17 |
 
-The simulated data come from the same model family the engine fits, which favours the filtered method. With about four expected exceptions per market, p-values are approximate. The lab was developed with AI assistance.
+The simulated data come from the same model family the engine fits, which favours the filtered method. With about four expected exceptions per market, p-values are approximate.
+
+## Authorship
+
+The idea and the base of the project (v0.1) are mine: Cristina González Fernández. The risk lab and the closing work
+for v1.0 (scenario interface, example, validation summary and documentation) were developed with AI assistance.
+
+> **En español.** La idea y la base del proyecto (v0.1) son mías. El laboratorio de riesgo y el cierre de la versión
+> 1.0 (interfaz de escenarios, ejemplo, hoja de validación y documentación) se han hecho con ayuda de IA.
+
+## License
+
+[MIT](LICENSE) for the code. Market data are not included and keep their providers' terms.

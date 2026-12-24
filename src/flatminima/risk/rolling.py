@@ -6,7 +6,8 @@ For each forecast date t (strictly after the first ``window`` observations):
      residuals are recomputed on the latest window, so forecasts use information up to t-1;
   3. FHS VaR/ES for day t are produced and stored next to the realised return.
 
-No information from day t or later enters the forecast for day t.
+No information from day t or later enters the forecast for day t. Steps 1 and 2 live in
+:func:`flatminima.risk.scenarios.iter_scenarios`, which other projects can use directly.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import numpy as np
 import pandas as pd
 
 from flatminima.risk.fhs import fhs_var_es, historical_var_es
-from flatminima.risk.garch import GarchParams, conditional_variance, fit_garch
+from flatminima.risk.scenarios import iter_scenarios
 
 
 def rolling_risk(
@@ -34,33 +35,19 @@ def rolling_risk(
     predictive distribution (needed by the Acerbi-Szekely Monte Carlo). Losses are positive
     numbers. ``DataFrame.attrs`` records the number of refits and failed refits.
     """
-    r = returns.to_numpy(dtype=float)
-    n = len(r)
-    if n <= window:
-        raise ValueError("series shorter than the estimation window")
-
     m_tail = int(np.ceil((1.0 - es_level) * (window - 1))) + 1
-    params: GarchParams | None = None
     n_refits = n_failed = 0
     rows = []
-    for t in range(window, n):
-        w = r[t - window : t]
-        if params is None or (t - window) % refit_every == 0:
-            fit = fit_garch(w, model=model, start=params, compute_se=False)
-            n_refits += 1
-            if fit.converged or params is None:
-                params = fit.params
-            else:
-                n_failed += 1  # keep the previous parameters
-        s2, s2_next = conditional_variance(params, w)
-        z = (w - params.mu) / np.sqrt(s2)
-        sig = float(np.sqrt(s2_next))
-        v_hi, _ = fhs_var_es(z, params.mu, sig, var_level)
-        v_es, es = fhs_var_es(z, params.mu, sig, es_level)
-        hv, _ = historical_var_es(w, var_level)
-        _, hes = historical_var_es(w, es_level)
-        tail = np.sort(z)[:m_tail]
-        rows.append((r[t], params.mu, sig, v_hi, v_es, es, hv, hes, *tail))
+    for day in iter_scenarios(returns, window=window, refit_every=refit_every, model=model):
+        n_refits += day.refitted
+        n_failed += not day.converged
+        mu, sig = day.params.mu, day.sigma
+        v_hi, _ = fhs_var_es(day.z, mu, sig, var_level)
+        v_es, es = fhs_var_es(day.z, mu, sig, es_level)
+        hv, _ = historical_var_es(day.history, var_level)
+        _, hes = historical_var_es(day.history, es_level)
+        tail = np.sort(day.z)[:m_tail]
+        rows.append((day.realised, mu, sig, v_hi, v_es, es, hv, hes, *tail))
 
     out = pd.DataFrame(
         rows,

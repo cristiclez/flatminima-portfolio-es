@@ -53,3 +53,4 @@ def test_evidence_is_recomputed_and_states_limits(database):
     assert "## SPECB-Direct-SAM-0.05" in text and "post hoc" in text
     assert "Do not say" in text and "FRTB compliance" in text
     assert "commit" in text
+    assert "automated tests" in text

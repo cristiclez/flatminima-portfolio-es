@@ -2,7 +2,7 @@
 PY ?= python
 
 install:
-	$(PY) -m pip install -e ".[dev,data,torch,plots]"
+	$(PY) -m pip install -e ".[dev,portfolio,data,torch,plots]"
 
 data:            ## Real data (Yahoo Finance); needs internet and the `data` extra
 	$(PY) -m flatminima.data.pipeline --source yahoo
@@ -36,8 +36,8 @@ evidence:       ## docs/CV_EVIDENCE.md, numbers recomputed from the database, wi
 	$(PY) -m flatminima.report.evidence
 
 lint:
-	ruff check src tests
-	ruff format --check src tests
+	ruff check src tests examples
+	ruff format --check src tests examples
 
 test:
 	pytest

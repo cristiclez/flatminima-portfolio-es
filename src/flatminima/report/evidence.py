@@ -11,7 +11,9 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import re
 import subprocess
+import sys
 from pathlib import Path
 
 from flatminima.backtest.tests import traffic_light_windows
@@ -133,12 +135,14 @@ def specb_claims(con, n_boot: int = 5000) -> list[dict]:
 def count_tests() -> int | None:
     try:
         r = subprocess.run(
-            ["python", "-m", "pytest", "--collect-only", "-q"], capture_output=True, text=True
+            [sys.executable, "-m", "pytest", "--collect-only", "-o", "addopts=", "-q"],
+            capture_output=True,
+            text=True,
         )
-        last = [ln for ln in r.stdout.splitlines() if "collected" in ln or "tests" in ln]
-        return int(last[-1].split()[0]) if last else None
-    except (OSError, ValueError, IndexError):
+    except OSError:
         return None
+    m = re.search(r"^(\d+) tests? collected", r.stdout, flags=re.MULTILINE)
+    return int(m.group(1)) if m and r.returncode == 0 else None
 
 
 def build(db_path: str | Path) -> str:
