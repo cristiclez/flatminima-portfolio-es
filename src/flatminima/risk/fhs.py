@@ -15,12 +15,14 @@ from __future__ import annotations
 
 import numpy as np
 
+from flatminima.risk.garch import check_finite
+
 
 def fhs_var_es(z: np.ndarray, mu: float, sigma_next: float, level: float) -> tuple[float, float]:
     """FHS VaR and ES at confidence ``level`` (e.g. 0.99 or 0.975). Returns (VaR, ES)."""
     if not 0.5 < level < 1.0:
         raise ValueError("level must be in (0.5, 1)")
-    z = np.asarray(z, dtype=float)
+    z = check_finite(z, "residuals")
     q = float(np.quantile(z, 1.0 - level))
     tail = z[z <= q]
     var = -(mu + sigma_next * q)
@@ -35,6 +37,6 @@ def historical_var_es(r: np.ndarray, level: float) -> tuple[float, float]:
     """
     if not 0.5 < level < 1.0:
         raise ValueError("level must be in (0.5, 1)")
-    r = np.asarray(r, dtype=float)
+    r = check_finite(r)
     q = float(np.quantile(r, 1.0 - level))
     return -q, -float(r[r <= q].mean())

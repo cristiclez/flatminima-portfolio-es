@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "flatminima"
-version = "1.0.0"
+version = "1.0.1"
 description = "Portfolio risk engine (GARCH/FHS, VaR/ES backtesting) and sharpness-aware allocator"
 readme = "README.md"
 requires-python = ">=3.10"

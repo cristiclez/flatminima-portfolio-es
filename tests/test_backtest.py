@@ -169,6 +169,19 @@ def test_acerbi_szekely_power_when_es_is_underestimated():
     assert bad.p_z2 < 0.01 and bad.z2 < ok.z2
 
 
+def test_z1_detects_losses_beyond_var_that_are_too_large():
+    """Right number of exceptions, wrong size: Z1 must reject and the frequency test must not."""
+    f = _h0_forecasts(np.random.default_rng(11), T=800)
+    hits = f["ret"] < -f["var"]
+    excess = np.where(hits, f["ret"] + f["var"], 0.0)
+    worse = acerbi_szekely(**dict(f, ret=f["ret"] + 2 * excess), n_sims=2000, seed=1)
+    milder = acerbi_szekely(**dict(f, ret=f["ret"] - 0.9 * excess), n_sims=2000, seed=1)
+    assert not kupiec_pof(hits, 0.975).rejects()
+    assert worse.n_exceptions == milder.n_exceptions == hits.sum()
+    assert worse.z1 < 0 and worse.p_z1 < 0.01
+    assert milder.z1 > 0 and milder.p_z1 > 0.5  # overstated ES is not what the test looks for
+
+
 def test_acerbi_szekely_requires_exceptions():
     f = _h0_forecasts(np.random.default_rng(0))
     f["ret"] = np.abs(f["ret"])  # no losses at all

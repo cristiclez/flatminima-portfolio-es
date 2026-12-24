@@ -1,3 +1,3 @@
 """flatminima: portfolio risk engine and sharpness-aware allocator."""
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"

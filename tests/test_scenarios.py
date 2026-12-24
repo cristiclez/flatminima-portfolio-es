@@ -1,3 +1,4 @@
+import dataclasses
 import importlib.util
 from pathlib import Path
 
@@ -6,7 +7,14 @@ import pandas as pd
 import pytest
 
 from flatminima.data.synthetic import simulate_garch_t
-from flatminima.risk import historical_var_es, iter_scenarios, next_day, rolling_risk
+from flatminima.risk import (
+    fit_garch,
+    historical_var_es,
+    iter_scenarios,
+    next_day,
+    rolling_risk,
+    scenarios,
+)
 
 TRUE = dict(omega=2e-6, alpha=0.03, gamma=0.08, beta=0.90, nu=6.0)
 
@@ -63,7 +71,31 @@ def test_short_series_rejected(series):
         list(iter_scenarios(series.iloc[:600], window=600))
 
 
-def test_example_loses_on_both_sides_and_is_covered(series):
+@pytest.mark.parametrize("bad", [np.nan, np.inf])
+def test_missing_values_are_an_error_not_a_blank_forecast(series, bad):
+    broken = series.copy()
+    broken.iloc[700] = bad
+    for call in (
+        lambda: rolling_risk(broken, window=600),
+        lambda: next_day(broken, window=600),
+        lambda: fit_garch(broken.to_numpy()),
+        lambda: historical_var_es(broken.to_numpy(), 0.99),
+    ):
+        with pytest.raises(ValueError, match="1 missing or infinite"):
+            call()
+
+
+def test_failed_fits_are_counted_from_the_first_one(series, monkeypatch):
+    monkeypatch.setattr(
+        scenarios,
+        "fit_garch",
+        lambda *a, **k: dataclasses.replace(fit_garch(*a, **k), converged=False),
+    )
+    out = rolling_risk(series, window=600, refit_every=100)
+    assert out.attrs["n_refits"] == out.attrs["n_failed_refits"] == 3
+
+
+def test_example_loses_on_both_sides_and_var_has_the_right_size(series):
     path = Path(__file__).parents[1] / "examples" / "nonlinear_position.py"
     spec = importlib.util.spec_from_file_location("nonlinear_position", path)
     ex = importlib.util.module_from_spec(spec)
@@ -74,4 +106,6 @@ def test_example_loses_on_both_sides_and_is_covered(series):
     assert ex.pnl(0.0) > 0 > max(ex.pnl(0.05), ex.pnl(-0.05))
     out = ex.run(series, window=600)
     assert len(out) == 300 and (out["es"] >= out["var"]).all()
-    assert (out["pnl"] < -out["var"]).mean() < 0.04
+    # 300 days, 3 exceptions expected: rules out a VaR far too low or far too high
+    assert 1 <= (out["pnl"] < -out["var"]).sum() <= 9
+    assert (out["pnl"] < -3 * out["var"]).sum() == 0

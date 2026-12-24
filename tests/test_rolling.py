@@ -44,7 +44,7 @@ def test_exception_rates_are_plausible_on_correctly_specified_data(forecasts):
 
 
 def test_no_look_ahead():
-    """Altering returns from day k onward must not change any forecast made before day k."""
+    """Altering returns from day k onward must not change any forecast up to day k."""
     s = _series(1500, 9)
     k = 1100
     s2 = s.copy()
@@ -52,7 +52,7 @@ def test_no_look_ahead():
     a = rolling_risk(s, window=600, refit_every=50)
     b = rolling_risk(s2, window=600, refit_every=50)
     cols = ["sigma", "var_99", "var_975", "es_975"]
-    before = a.index < s.index[k]
+    before = a.index <= s.index[k]  # the forecast for day k may not use day k itself
     pd.testing.assert_frame_equal(a.loc[before, cols], b.loc[before, cols])
     assert not np.allclose(a.loc[~before, "sigma"], b.loc[~before, "sigma"])
 

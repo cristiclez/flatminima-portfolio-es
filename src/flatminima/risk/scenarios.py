@@ -21,7 +21,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from flatminima.risk.garch import GarchParams, conditional_variance, fit_garch
+from flatminima.risk.garch import GarchParams, check_finite, conditional_variance, fit_garch
 
 
 @dataclass(frozen=True)
@@ -35,7 +35,7 @@ class NextDay:
     history: np.ndarray  # estimation window of log returns
     realised: float  # log return that then happened; NaN if not yet observed
     refitted: bool = True
-    converged: bool = True  # False: the refit failed and the previous parameters were kept
+    converged: bool = True  # False: this refit failed (previous parameters kept, if any)
 
     @property
     def log_returns(self) -> np.ndarray:
@@ -56,7 +56,7 @@ def _build(params: GarchParams, w: np.ndarray, label, realised, refitted, conver
 
 def next_day(returns: pd.Series | np.ndarray, window: int = 1000, model: str = "gjr") -> NextDay:
     """Scenarios for the day after the last observed return, fitted on the last ``window``."""
-    r = np.asarray(returns, dtype=float)
+    r = check_finite(returns)
     if len(r) < window:
         raise ValueError("series shorter than the estimation window")
     w = r[len(r) - window :]
@@ -72,7 +72,7 @@ def iter_scenarios(
     Parameters are re-estimated every ``refit_every`` days (warm start); in between they are
     frozen, but the variance filter and the residuals use the latest window.
     """
-    r = returns.to_numpy(dtype=float)
+    r = check_finite(returns)
     if len(r) <= window:
         raise ValueError("series shorter than the estimation window")
     params: GarchParams | None = None
@@ -82,8 +82,7 @@ def iter_scenarios(
         converged = True
         if refit:
             fit = fit_garch(w, model=model, start=params, compute_se=False)
-            if fit.converged or params is None:
+            converged = fit.converged
+            if converged or params is None:
                 params = fit.params
-            else:
-                converged = False
         yield _build(params, w, returns.index[t], float(r[t]), refit, converged)

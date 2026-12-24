@@ -5,13 +5,15 @@ Figures come from [backtest_results.md](backtest_results.md) (1,000-day window) 
 [backtest_w500.md](backtest_w500.md) (500-day window). This is a self-assessment by the author of the model, not
 an independent validation.
 
-**Conclusion.** Fit for one-day risk of liquid equity-like series with a 1,000-day window. With 500 days it
-understates tail risk. It has not been tested for longer horizons or for single shares.
+**Conclusion.** From 2008-12-23 to 2026-10-12, with a 1,000-day window, no test rejects the one-day VaR and ES of
+SPY and of an equal-weight ETF portfolio. The 500-day run, which also covers 2008, is rejected in 4 of 14 tests.
+Window and period change together, so the cause is not identified. The engine has not been tested on other market series,
+on longer horizons or on single shares.
 
 ## What is being tested
 
 GJR-GARCH(1,1) with Student-t innovations and filtered historical simulation (FHS), refitted every 20 days, on
-SPY and on an equal-weight portfolio of 28 ETFs (EW). Each forecast uses only earlier data.
+SPY and on an equal-weight portfolio of 28 ETFs, 7 of them bonds or gold (EW). Each forecast uses only earlier data.
 
 ## Evidence
 
@@ -27,7 +29,7 @@ size of the losses beyond the 97.5% VaR for SPY and EW (Acerbi-Szekely Z1).
 
 ## Findings
 
-1. **The window matters more than the headline suggests.** The 1.01% figure starts on 2008-12-23, after the worst
+1. **The result is less solid than the headline suggests.** The 1.01% figure starts on 2008-12-23, after the worst
    of the crisis. The 500-day run includes it and is worse. The two runs differ in window *and* period, so the
    gap cannot be attributed to either one alone.
 2. **Filtering is what works.** Unfiltered historical simulation has a similar count with 1,000 days, but its
@@ -45,5 +47,9 @@ size of the losses beyond the 97.5% VaR for SPY and EW (Acerbi-Szekely Z1).
 
 ## What would change the conclusion
 
-More than 9 exceptions in 250 days (red zone), or a rejection of conditional coverage on new data. Neither
-happened with the 1,000-day window; the most in any 250 days was 6 for EW and 5 for SPY.
+On new data, a rejection of coverage, conditional coverage or Acerbi-Szekely at 5%. None happened with the
+1,000-day window, but Z1 for SPY was close (p = 0.067).
+
+The traffic light is an earlier warning, not the criterion. Five or more exceptions in 250 days (yellow zone) call
+for a review of what happened. The 1,000-day run reached that zone (at most 6 for EW and 5 for SPY). The 500-day
+run never left it for red (at most 6 and 8), although four tests reject it: a clean light is not enough.

@@ -78,6 +78,15 @@ class GarchFit:
         return self.n_free_params * np.log(self.n_obs) - 2 * self.loglik
 
 
+def check_finite(x: np.ndarray, what: str = "returns") -> np.ndarray:
+    """``x`` as floats, or an error: one NaN would silently blank every forecast that uses it."""
+    x = np.asarray(x, dtype=float)
+    bad = int(np.sum(~np.isfinite(x)))
+    if bad:
+        raise ValueError(f"{what} contain {bad} missing or infinite values; clean them first")
+    return x
+
+
 def conditional_variance(
     params: GarchParams, r: np.ndarray, init_var: float | None = None
 ) -> tuple[np.ndarray, float]:
@@ -160,7 +169,7 @@ def fit_garch(
     """
     if model not in ("garch", "gjr"):
         raise ValueError("model must be 'garch' or 'gjr'")
-    r = np.asarray(returns, dtype=float)
+    r = check_finite(returns)
     if len(r) < 200:
         raise ValueError("need at least 200 observations")
     x = r * scale
