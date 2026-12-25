@@ -1,5 +1,7 @@
 # flatminima-portfolio-es
 
+**[Try it on my website](https://cristinagonzalez.vercel.app/en/projects/flatminima)** · [En español](https://cristinagonzalez.vercel.app/proyectos/flatminima)
+
 **Portfolio Risk Engine & Sharpness-Aware Allocator** (v1.0.1)
 
 ![45 days out of 4,477 in which the SPY loss exceeded the 99% VaR, one dot per day, grouped](docs/figures/cover.png)
